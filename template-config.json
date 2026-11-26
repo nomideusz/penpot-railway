@@ -10,13 +10,13 @@
       "name": "Penpot",
       "build": {},
       "deploy": {
-        "startCommand": "/bin/bash -c \"printf 'upstream penpot-backend { zone penpot-backend 64k; server %s resolve; } upstream penpot-exporter { zone penpot-exporter 64k; server %s resolve; }' $BACKEND_ADDRESS $EXPORTER_ADDRESS > /etc/nginx/overrides/http.d/railway-upstreams.conf && bash /entrypoint.sh true && sed -i 's/^worker_processes auto;/worker_processes 2;/' /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'\"",
+        "startCommand": "/bin/bash -c \"printf 'upstream penpot-backend { zone penpot-backend 64k; server %s resolve; } upstream penpot-exporter { zone penpot-exporter 64k; server %s resolve; }' $BACKEND_ADDRESS $EXPORTER_ADDRESS > /etc/nginx/overrides/http.d/railway-upstreams.conf && bash /entrypoint.sh true && exec nginx -g 'daemon off;'\"",
         "healthcheckPath": "/",
         "restartPolicyType": "ON_FAILURE",
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/frontend:2.18.7"
+        "image": "penpotapp/frontend:2.19.5"
       },
       "networking": {
         "serviceDomains": {
@@ -50,6 +50,11 @@
           "description": "Exporter on the private network",
           "isOptional": false
         },
+        "PENPOT_ADMIN_CONSOLE_URI": {
+          "defaultValue": "http://${{Admin-Console.RAILWAY_PRIVATE_DOMAIN}}:3000",
+          "description": "Admin Console on the private network; the web server proxies /admin-console to it",
+          "isOptional": false
+        },
         "PENPOT_BACKEND_URI": {
           "defaultValue": "http://penpot-backend",
           "description": "nginx upstream defined by the start command from BACKEND_ADDRESS - leave as is",
@@ -58,6 +63,11 @@
         "PENPOT_EXPORTER_URI": {
           "defaultValue": "http://penpot-exporter",
           "description": "nginx upstream defined by the start command from EXPORTER_ADDRESS - leave as is",
+          "isOptional": false
+        },
+        "PENPOT_HTTP_SERVER_WORKER_PROCESSES": {
+          "defaultValue": "2",
+          "description": "nginx worker processes. Each one reserves memory for its connections at start, and the CPU count Penpot sees on Railway is the host's",
           "isOptional": false
         }
       }
@@ -73,7 +83,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/backend:2.18.7"
+        "image": "penpotapp/backend:2.19.5"
       },
       "networking": {
         "serviceDomains": {}
@@ -135,6 +145,11 @@
           "description": "Valkey on the private network (real-time notifications)",
           "isOptional": false
         },
+        "PENPOT_ADMIN_CONSOLE_URI": {
+          "defaultValue": "http://${{Admin-Console.RAILWAY_PRIVATE_DOMAIN}}:3000",
+          "description": "Admin Console on the private network (organizations, team permissions)",
+          "isOptional": false
+        },
         "PENPOT_OBJECTS_STORAGE_BACKEND": {
           "defaultValue": "s3",
           "description": "Uploads, images, fonts and thumbnails go to the Railway bucket",
@@ -183,7 +198,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/exporter:2.18.7"
+        "image": "penpotapp/exporter:2.19.5"
       },
       "networking": {
         "serviceDomains": {}
@@ -227,6 +242,61 @@
         }
       }
     },
+    "5c56210c-f29f-4580-a14c-8a8bee672c15": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/penpot/main/icon.svg",
+      "name": "Admin-Console",
+      "build": {},
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "penpotapp/admin-console:2.19.5"
+      },
+      "networking": {
+        "serviceDomains": {}
+      },
+      "volumeMounts": {},
+      "variables": {
+        "PORT": {
+          "defaultValue": "3000",
+          "description": "Port the Admin Console listens on - leave as is",
+          "isOptional": false
+        },
+        "PENPOT_PUBLIC_URI": {
+          "defaultValue": "${{Backend.PENPOT_PUBLIC_URI}}",
+          "description": "Public URL - edit it on the Backend service. The console is served at <public URL>/admin-console/",
+          "isOptional": false
+        },
+        "PENPOT_SECRET_KEY": {
+          "defaultValue": "${{Backend.PENPOT_SECRET_KEY}}",
+          "description": "Same master key as the backend; the key the console and the backend share is derived from it",
+          "isOptional": false
+        },
+        "PENPOT_DATABASE_URI": {
+          "defaultValue": "${{Backend.PENPOT_DATABASE_URI}}",
+          "description": "Same Postgres as the backend; the console keeps its tables in the nitrate schema",
+          "isOptional": false
+        },
+        "PENPOT_DATABASE_USERNAME": {
+          "defaultValue": "${{Backend.PENPOT_DATABASE_USERNAME}}",
+          "description": "Database user",
+          "isOptional": false
+        },
+        "PENPOT_DATABASE_PASSWORD": {
+          "defaultValue": "${{Backend.PENPOT_DATABASE_PASSWORD}}",
+          "description": "Database password",
+          "isOptional": false
+        },
+        "PENPOT_INTERNAL_URI": {
+          "defaultValue": "http://${{Penpot.RAILWAY_PRIVATE_DOMAIN}}:8080",
+          "description": "The console reaches the Penpot API through the web server over the private network",
+          "isOptional": false
+        }
+      }
+    },
     "eac928f3-5efe-4553-9c12-17196f65d187": {
       "icon": "https://devicons.railway.app/i/postgresql.svg",
       "name": "Postgres",
@@ -238,7 +308,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "postgres:17.11-alpine"
+        "image": "postgres:17.12-alpine"
       },
       "networking": {
         "serviceDomains": {}
@@ -292,7 +362,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "valkey/valkey:8.1.11-alpine"
+        "image": "valkey/valkey:8.1.12-alpine"
       },
       "networking": {
         "serviceDomains": {}

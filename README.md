@@ -6,9 +6,9 @@
 
 ## About Hosting Penpot
 
-The stack is five services and a bucket: Penpot (the web app), Backend, Exporter, Postgres, Valkey, and the Assets bucket.
+The stack is six services and a bucket: Penpot (the web app), Backend, Exporter, Admin-Console, Postgres, Valkey, and the Assets bucket.
 
-- **Upstream's own images, pinned.** `penpotapp/frontend`, `penpotapp/backend` and `penpotapp/exporter` at a fixed release (2.18.7), not the moving `latest` tag. Upgrading is bumping the three tags together.
+- **Upstream's own images, pinned.** `penpotapp/frontend`, `penpotapp/backend`, `penpotapp/exporter` and `penpotapp/admin-console` at a fixed release (2.19.5), not the moving `latest` tag. Upgrading is bumping the four tags together.
 - **Assets in a Railway bucket.** Upstream's compose file shares one disk between the web server and the backend; Railway services cannot share a volume, so uploads go to S3 instead. The backend stores objects in the bucket and answers each request with a short-lived signed URL, which the Penpot web server fetches and streams back. Browsers only ever talk to your Penpot domain.
 - **Migrations on every boot.** The backend migrates the database at start-up and Railway's health check on `/readyz` only passes once it is connected to Postgres and Valkey.
 - **Survives redeploys of any service.** The web server proxies `/api`, `/assets` and websockets to the backend and exports to the exporter over the private network, re-resolving their addresses while it runs, so redeploying the backend never leaves the web app pointing at a dead address, and the web app can start before the others.
@@ -47,9 +47,13 @@ The stack is five services and a bucket: Penpot (the web app), Backend, Exporter
 
 **Back up.** Postgres holds every design file; the bucket holds images, fonts and thumbnails. Losing `PENPOT_SECRET_KEY` only logs everyone out.
 
-**Not included.** Upstream's optional admin console and MCP server (AI-assistant integration) are not part of this template, keeping it lean.
+**Admin Console.** Penpot 2.19 made the Admin Console part of the standard setup, so the template runs it as its own service on the private network. It is served at `/admin-console/` on your Penpot domain (the web server proxies it) and uses the Penpot login, so there is no extra password. It shares the backend's Postgres (its tables live in the `nitrate` schema) and derives its shared key from `PENPOT_SECRET_KEY`. Organizations and team-wide permissions in it are part of Penpot's paid Enterprise plan; plain Penpot works the same without them. To drop it, add `disable-admin-console` to `PENPOT_FLAGS`, delete the Admin-Console service and clear `PENPOT_ADMIN_CONSOLE_URI` on Backend and Penpot.
 
-**Resources.** Measured idle on Railway after signing up, uploading an image and running an export: backend (a JVM, heap capped at 1 GB by `JAVA_OPTS` on Backend) about 1.05 GB, exporter 140 MB (up to ~400 MB while its headless browser is warm after an export), Postgres about 230 MB, the web server about 65 MB and Valkey 15 MB: roughly 1.5 GB for the stack, up to ~1.8 GB while exporting. That needs the Hobby plan; it does not fit the Trial plan's 512 MB per service.
+**Not included.** Upstream's optional MCP server (AI-assistant integration) is not part of this template, keeping it lean.
+
+**Upgrading from 2.18.** A deploy made before 2.19 has no Admin-Console service. Add one from the `penpotapp/admin-console:2.19.5` image with the variables listed on this template's Admin-Console service, set `PENPOT_ADMIN_CONSOLE_URI` to `http://${{Admin-Console.RAILWAY_PRIVATE_DOMAIN}}:3000` on Backend and Penpot, then move all four images to the same 2.19 tag. Or add `disable-admin-console` to `PENPOT_FLAGS` and skip it.
+
+**Resources.** Measured on Railway with 2.19.5 after signing up, drawing and running an export: backend (a JVM, heap capped at 1 GB by `JAVA_OPTS` on Backend) about 1 GB, exporter 140 MB idle and up to ~750 MB while its headless browser is warm after an export, the Admin Console about 140 MB, Postgres 130-230 MB, the web server about 100 MB and Valkey 10-15 MB: roughly 1.6 GB for the stack, up to ~2.2 GB while exporting. That needs the Hobby plan; it does not fit the Trial plan's 512 MB per service.
 
 ## Why Deploy Penpot on Railway?
 
