@@ -16,7 +16,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/frontend:2.19.5"
+        "image": "penpotapp/frontend:2.19.6"
       },
       "networking": {
         "serviceDomains": {
@@ -83,7 +83,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/backend:2.19.5"
+        "image": "penpotapp/backend:2.19.6"
       },
       "networking": {
         "serviceDomains": {}
@@ -198,7 +198,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/exporter:2.19.5"
+        "image": "penpotapp/exporter:2.19.6"
       },
       "networking": {
         "serviceDomains": {}
@@ -253,7 +253,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "penpotapp/admin-console:2.19.5"
+        "image": "penpotapp/admin-console:2.19.6"
       },
       "networking": {
         "serviceDomains": {}
