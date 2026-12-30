@@ -8,7 +8,7 @@
 
 The stack is six services and a bucket: Penpot (the web app), Backend, Exporter, Admin-Console, Postgres, Valkey, and the Assets bucket.
 
-- **Upstream's own images, pinned.** `penpotapp/frontend`, `penpotapp/backend`, `penpotapp/exporter` and `penpotapp/admin-console` at a fixed release (2.19.6), not the moving `latest` tag. Upgrading is bumping the four tags together.
+- **Upstream's own images, pinned.** `penpotapp/frontend`, `penpotapp/backend`, `penpotapp/exporter` and `penpotapp/admin-console` at a fixed release (2.20.2), not the moving `latest` tag. Upgrading is bumping the four tags together.
 - **Assets in a Railway bucket.** Upstream's compose file shares one disk between the web server and the backend; Railway services cannot share a volume, so uploads go to S3 instead. The backend stores objects in the bucket and answers each request with a short-lived signed URL, which the Penpot web server fetches and streams back. Browsers only ever talk to your Penpot domain.
 - **Migrations on every boot.** The backend migrates the database at start-up and Railway's health check on `/readyz` only passes once it is connected to Postgres and Valkey.
 - **Survives redeploys of any service.** The web server proxies `/api`, `/assets` and websockets to the backend and exports to the exporter over the private network, re-resolving their addresses while it runs, so redeploying the backend never leaves the web app pointing at a dead address, and the web app can start before the others.
@@ -51,9 +51,11 @@ The stack is six services and a bucket: Penpot (the web app), Backend, Exporter,
 
 **Not included.** Upstream's optional MCP server (AI-assistant integration) is not part of this template, keeping it lean.
 
-**Upgrading from 2.18.** A deploy made before 2.19 has no Admin-Console service. Add one from the `penpotapp/admin-console:2.19.6` image with the variables listed on this template's Admin-Console service, set `PENPOT_ADMIN_CONSOLE_URI` to `http://${{Admin-Console.RAILWAY_PRIVATE_DOMAIN}}:3000` on Backend and Penpot, then move all four images to the same 2.19 tag. Or add `disable-admin-console` to `PENPOT_FLAGS` and skip it.
+**Upgrading from 2.18.** A deploy made before 2.19 has no Admin-Console service. Add one from the `penpotapp/admin-console:2.20.2` image with the variables listed on this template's Admin-Console service, set `PENPOT_ADMIN_CONSOLE_URI` to `http://${{Admin-Console.RAILWAY_PRIVATE_DOMAIN}}:3000` on Backend and Penpot, then move all four images to the same 2.20.2 tag. Or add `disable-admin-console` to `PENPOT_FLAGS` and skip it.
 
-**Resources.** Measured on Railway with 2.19.5 after signing up, drawing and running an export: backend (a JVM, heap capped at 1 GB by `JAVA_OPTS` on Backend) about 1 GB, exporter 140 MB idle and up to ~750 MB while its headless browser is warm after an export, the Admin Console about 140 MB, Postgres 130-230 MB, the web server about 100 MB and Valkey 10-15 MB: roughly 1.6 GB for the stack, up to ~2.2 GB while exporting. That needs the Hobby plan; it does not fit the Trial plan's 512 MB per service.
+**Upgrading from 2.19.** Move all four `penpotapp` images to 2.20.2 together; the backend migrates the database on its first start. One case to know about: a `.penpot` file that was exported by Penpot 2.20 (for example from Penpot's own cloud) and imported into your 2.19 may stop opening after the upgrade with "invalid file data". Import the original `.penpot` file again to fix it.
+
+**Resources.** Measured on Railway with 2.20.2: backend (a JVM, heap capped at 1 GB by `JAVA_OPTS` on Backend) 1.1-1.4 GB, exporter 0.8-1 GB at rest and up to ~2 GB while it renders exports (2.19 used about 0.4 GB at rest), the Admin Console about 160 MB, Postgres about 150 MB, the web server 50-110 MB and Valkey under 20 MB: roughly 2.5 GB for the stack, up to ~3.8 GB while exporting. That needs the Hobby plan; it does not fit the Trial plan's 512 MB per service.
 
 ## Why Deploy Penpot on Railway?
 
